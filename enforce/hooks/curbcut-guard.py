@@ -223,7 +223,8 @@ def resolve_mode(cfg: dict) -> str:
 
 def disabled_ids(src: str, cfg: dict) -> set[str]:
     ids: set[str] = set(cfg.get("disable", []) or [])
-    for m in re.finditer(r"curbcut-disable(?:-next-line)?\s+([A-Z0-9_,\s]+)", src):
+    # File-wide disables only; -next-line is handled per line by suppressed_lines.
+    for m in re.finditer(r"curbcut-disable(?!-next-line)[ \t]+([A-Z0-9_, \t]+)", src):
         ids.update(t.strip() for t in m.group(1).split(",") if t.strip())
     return ids
 

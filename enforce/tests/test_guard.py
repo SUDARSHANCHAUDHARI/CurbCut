@@ -46,6 +46,10 @@ print("disable-next-line suppresses:")
 suppressed = guard.analyze(
     "a.jsx", "// curbcut-disable-next-line WEB_CLICKABLE_DIV\n<div onClick={go}>x</div>", {})
 check("suppressed clickable div", len(suppressed) == 0)
+later = guard.analyze(
+    "a.jsx", "// curbcut-disable-next-line WEB_CLICKABLE_DIV\n<div onClick={go}>x</div>\n"
+             "<div onClick={go}>y</div>", {})
+check("next-line disable does not cover later lines", [f.line for f in later] == [3])
 
 print("config disable list suppresses:")
 cfg_off = guard.analyze("a.kt", "Box(Modifier.clickable { go() })",

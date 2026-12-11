@@ -6,13 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   hook-scan:
     name: CurbCut hook scan (all platforms)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }  # git diff needs the PR base commit
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Scan changed UI files through the CurbCut hook
         env:
@@ -20,42 +24,45 @@ jobs:
         run: |
           # Feed each changed source file to the hook as a synthetic Write payload.
           base="${{ github.event.pull_request.base.sha }}"
+          base="${base:-origin/${{ github.event.repository.default_branch }}}"  # workflow_dispatch
+          # No `|| true`: a failed diff must fail the job, not scan zero files.
           files=$(git diff --name-only "$base"...HEAD -- \
-                  '*.jsx' '*.tsx' '*.js' '*.ts' '*.html' '*.vue' '*.svelte' '*.kt' '*.swift' || true)
+                  '*.jsx' '*.tsx' '*.js' '*.ts' '*.html' '*.vue' '*.svelte' '*.kt' '*.swift')
           fail=0
           for f in $files; do
             [ -f "$f" ] || continue
-            payload=$(python3 - "$f" <<'PY'
-import json, sys
-p = sys.argv[1]
-print(json.dumps({"tool_name": "Write",
-                  "tool_input": {"file_path": p, "content": open(p, encoding="utf-8").read()}}))
-PY
-)
-            echo "$payload" | python3 enforce/hooks/curbcut-guard.py || fail=1
+            # One-liner, not a heredoc: a column-1 heredoc body ends the YAML block scalar.
+            python3 -c 'import json,sys; p=sys.argv[1]; print(json.dumps({"tool_name":"Write","tool_input":{"file_path":p,"content":open(p,encoding="utf-8").read()}}))' "$f" \
+              | python3 enforce/hooks/curbcut-guard.py || fail=1
           done
           exit $fail
 
   eslint-a11y:
     name: eslint-plugin-jsx-a11y (web)
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('package.json') != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - run: npm ci || npm install
-      - run: npx eslint --no-error-on-unmatched-pattern -c enforce/rules/eslint/eslint.config.mjs "**/*.{jsx,tsx}"
+      - uses: actions/checkout@v7
+      # hashFiles is not allowed at job level, so each step after checkout checks it.
+      - if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v7
+        with: { node-version: "24" }
+      - if: hashFiles('package.json') != ''
+        run: npm ci || npm install
+      - if: hashFiles('package.json') != ''
+        run: npx eslint --no-error-on-unmatched-pattern -c enforce/rules/eslint/eslint.config.mjs "**/*.{jsx,tsx}"
 
   axe:
     name: axe-core (built web output)
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('package.json') != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - run: npm ci || npm install
-      - run: |
+      - uses: actions/checkout@v7
+      # hashFiles is not allowed at job level, so each step after checkout checks it.
+      - if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v7
+        with: { node-version: "24" }
+      - if: hashFiles('package.json') != ''
+        run: npm ci || npm install
+      - if: hashFiles('package.json') != ''
+        run: |
           echo "Wire your build + @axe-core/cli against the served output here, e.g.:"
           echo "  npx @axe-core/cli http://localhost:PORT --exit"
