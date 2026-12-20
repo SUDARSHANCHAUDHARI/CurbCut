@@ -10,6 +10,8 @@
   </p>
 </div>
 
+**Live:** https://curbcut-ai.sudarshantechlabs.com
+
 > Most "AI + accessibility" projects hand the model a guideline and hope it complies.
 > **CurbCut ships the guideline _and_ the gate that blocks the model when it doesn't.**
 
