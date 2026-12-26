@@ -11,7 +11,7 @@ if the slice expands.
 ## Before you start
 
 ```bash
-cd /Users/screencloudsudarshan/SUDARSHAN_CODE/sudarshan_repos/AIProjects/CurbCut
+# from the repo root
 npm ci
 ```
 
@@ -58,7 +58,7 @@ custom instructions, no project context. 27 runs means 27 fresh sessions.
 - **C — enforced:** start from that run's B output file, then up to 2 fix rounds:
 
   ```bash
-  cd /Users/screencloudsudarshan/SUDARSHAN_CODE/sudarshan_repos/AIProjects/CurbCut/benchmark/harness
+  cd benchmark/harness   # from the repo root
   bash hook_check.sh outputs/claude/form/B/run-1.html
   ```
 
